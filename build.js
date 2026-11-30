@@ -69,7 +69,7 @@ function renderAuthors(authors = []) {
 function versioned(url) {
   if (/^[a-z]+:/i.test(url)) return url;
   const file = path.join(STATIC, url.replace(/^\.\//, ''));
-  if (!fs.existsSync(file)) return url;
+  if (!fs.existsSync(file) || !fs.statSync(file).isFile()) return url;
   const hash = require('crypto').createHash('md5').update(fs.readFileSync(file)).digest('hex').slice(0, 8);
   return `${url}?v=${hash}`;
 }

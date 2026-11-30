@@ -11,11 +11,12 @@ const TYPES = {
   '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg', '.ico': 'image/x-icon', '.json': 'application/json',
   '.pdf': 'application/pdf', '.gif': 'image/gif', '.webp': 'image/webp',
+  '.mp4': 'video/mp4',
 };
 
 http.createServer((req, res) => {
   let rel = decodeURIComponent(req.url.split('?')[0]);
-  if (rel === '/') rel = '/index.html';
+  if (rel.endsWith('/')) rel += 'index.html'; // directory index, like GitHub Pages
   const file = path.join(DIR, path.normalize(rel));
   if (!file.startsWith(DIR)) { res.writeHead(403); return res.end('Forbidden'); }
   fs.readFile(file, (err, data) => {

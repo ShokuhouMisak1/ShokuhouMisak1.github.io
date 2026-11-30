@@ -104,7 +104,7 @@ module.exports = {
         { label: 'arXiv', url: 'https://arxiv.org/abs/2610.02588' },
         { label: 'Code', url: 'https://github.com/ARA-Labs/oeb' },
         { label: 'Data', url: 'https://huggingface.co/datasets/AgentNativeResearchLab/oeb-scored-runs' },
-        { label: 'Blog', url: 'https://www.agenticresearch.sh/blog/science-in-broad-daylight' },
+        { label: 'Blog', url: 'blog/science-in-broad-daylight/' },
       ],
     },
     {
@@ -123,30 +123,30 @@ module.exports = {
       venue: 'arXiv preprint, 2026',
       links: [
         { label: 'arXiv', url: 'https://arxiv.org/abs/2608.09855' },
-        { label: 'Blog', url: 'https://www.agenticresearch.sh/blog/the-goal-of-science-is-not-to-win' },
+        { label: 'Blog', url: 'blog/the-goal-of-science-is-not-to-win/' },
       ],
     },
   ],
 
-  // ----- Blog posts (external) ---------------------------------------------
+  // ----- Blog posts (copies live in static/blog/<slug>/) ------------------
   posts: [
     {
       title: 'Science in Broad Daylight',
-      url: 'https://www.agenticresearch.sh/blog/science-in-broad-daylight',
+      url: 'blog/science-in-broad-daylight/',
       date: 'October 2, 2026',
       authors: ['Chengyang Shi', 'Xianglin Ji', 'Jintao Huang', 'Jicheng Wang', 'Yifeng He', 'Jiachen Liu'],
       summary: 'AI agents are the first researchers to show all their work, and we still grade them on the answer.',
     },
     {
       title: 'The Goal of Science Is Not to Win',
-      url: 'https://www.agenticresearch.sh/blog/the-goal-of-science-is-not-to-win',
+      url: 'blog/the-goal-of-science-is-not-to-win/',
       date: 'August 19, 2026',
       authors: ['Yifeng He', 'Jicheng Wang', 'Yinzhe Zhao', 'Chengyang Shi', 'Jiachen Liu', 'Hao Chen'],
       summary: 'Before AI can discover what humanity does not know, it must first learn to discover what it does not know.',
     },
     {
       title: 'AI Should Build Its Own Research World Model',
-      url: 'https://www.agenticresearch.sh/blog/research-world-model',
+      url: 'blog/research-world-model/',
       date: 'July 1, 2026',
       authors: ['Chengyang Shi', 'Xianglin Ji', 'Jiachen Liu'],
       summary: 'Opus 4.8 cleared ARC-AGI’s final level in one shot.',

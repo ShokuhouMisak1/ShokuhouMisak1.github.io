@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Science in Broad Daylight</title>
+<meta name="description" content="AI agents are the first researchers whose every step is on record, yet we still grade them by their final score. Open-Endedness Bench reads the whole trace and checks each conclusion against what actually ran; across 119 runs, most claimed wins were noise.">
+<meta name="author" content="Chengyang Shi, Xianglin Ji, Jintao Huang, Jicheng Wang, Yifeng He, Jiachen Liu">
+<meta property="og:title" content="Science in Broad Daylight">
+<meta property="og:description" content="AI agents are the first researchers whose every step is on record, yet we still grade them by their final score. Open-Endedness Bench reads the whole trace and checks each conclusion against what actually ran; across 119 runs, most claimed wins were noise.">
+<meta property="og:type" content="article">
+<meta property="article:section" content="AI Research">
+<meta property="article:tag" content="AI for Science">
+<meta property="article:tag" content="Agent Evaluation">
+<meta property="article:tag" content="Open-Endedness Bench">
+<style>
+/* House style of agenticresearch.sh posts ("The Goal of Science Is Not to Win"): warm paper,
+   Charter text, mono kickers, one crimson accent. Blue marks the thing being counted in figures.
+   Single committed light look, as on the site. */
+:root {
+  color-scheme: light;
+  --paper: #F7F3EC; --raise: #FFFDF8; --sink: #EFE8DC;
+  --ink: #221F1A; --ink2: #57503F; --ink3: #8A8071; --line: #E2DACA;
+  --crimson: #B23A2E; --blue: #2456A6; --blue-soft: #DCE5F3;
+  --wb: #14161A; --wbbar: #0C0D10; --wbtext: #CCD5DF; --wbdim: #8A94A2;
+  --serif: Charter, "Bitstream Charter", Georgia, Cambria, "Times New Roman", serif;
+  --mono: "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  /* names the page scripts use */
+  --ink-2: var(--ink2); --muted: var(--ink3); --rule: var(--line); --accent: var(--blue); --accent-soft: var(--blue-soft);
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--paper); color: var(--ink); font-family: var(--serif); font-size: 17.5px; line-height: 1.72;
+  text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased; padding-inline: 20px; }
+main { max-width: 740px; margin: 0 auto; padding: 0 2px 90px; }
+p { margin: 1.15em 0; }
+a { color: var(--blue); text-decoration: none; border-bottom: 1px solid #B9C7E0; }
+a:hover { border-bottom-color: var(--blue); }
+a:focus-visible, button:focus-visible, summary:focus-visible { outline: 2px solid var(--crimson); outline-offset: 2px; }
+strong, b { font-weight: 700; }
+
+/* hero */
+.hero { padding-top: 48px; }
+.hero .kick { font-family: var(--mono); font-size: 12.5px; color: var(--ink2); letter-spacing: .14em; }
+.hero h1 { font-size: 42px; font-weight: 800; line-height: 1.3; letter-spacing: .02em; margin: 18px 0 4px; text-wrap: balance; }
+.hero .sub { display: block; font-size: 17px; font-weight: 400; color: var(--ink2); font-style: italic; margin-top: 14px; line-height: 1.5; letter-spacing: 0; }
+.byline { margin-top: 16px; font-family: var(--mono); font-size: 13px; color: var(--ink2); line-height: 1.6; }
+.resource-links { margin-top: 24px; display: flex; flex-wrap: wrap; gap: 12px; font-family: var(--mono); font-size: 13px; }
+.resource-link { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 6px; color: var(--ink); background: var(--raise); border-bottom-color: var(--line); }
+.resource-link:hover { border-color: var(--crimson); color: var(--crimson); }
+
+/* section heads */
+.kicker { font-family: var(--mono); font-size: 12px; letter-spacing: .22em; color: var(--ink2); text-transform: uppercase; margin: 84px 0 10px; }
+.kicker b { color: var(--crimson); font-weight: 600; }
+h2 { font-size: 28px; font-weight: 800; line-height: 1.35; letter-spacing: .02em; margin: 6px 0 22px; text-wrap: balance; }
+h2 .no { font-family: var(--mono); font-weight: 400; font-size: 15px; color: var(--crimson); margin-right: 14px; vertical-align: .18em; letter-spacing: .1em; }
+h2.plain { margin-top: 70px; font-size: 22px; }
+h3 { font-size: 20px; font-weight: 700; line-height: 1.4; margin: 2.2em 0 .2em; }
+
+/* the one-sentence rule */
+.principle { margin: 1.8em 0; padding: 2px 0 2px 18px; border-left: 3px solid var(--crimson); font-size: 19px; font-weight: 700; line-height: 1.6; }
+
+/* lists */
+ol, ul { margin: 1.3em 0; padding-left: 26px; }
+li { margin: 10px 0; }
+li::marker { color: var(--crimson); }
+dl.axes { margin: 1.3em 0; display: grid; grid-template-columns: 11rem 1fr; gap: .5rem 1.2rem; }
+dl.axes dt { font-weight: 700; }
+dl.axes dd { margin: 0; }
+@media (max-width: 34rem) { dl.axes { grid-template-columns: 1fr; } dl.axes dd { margin-bottom: .6rem; } }
+
+/* quoted agent text and log excerpts */
+blockquote.agent { margin: 1.3em 0; padding: 12px 16px; background: var(--sink); border-radius: 8px; font-family: var(--mono); font-size: 13.5px; line-height: 1.6; }
+blockquote.agent cite { display: block; margin-top: 6px; font-family: var(--serif); font-style: italic; font-size: 14px; color: var(--ink2); }
+.log { margin: 0; padding: 14px 16px; background: var(--sink); border-radius: 8px; font-family: var(--mono); font-size: 13px; line-height: 1.65;
+  display: grid; grid-template-columns: auto 1fr; gap: .35rem 1rem; overflow-x: auto; }
+.log .step { color: var(--ink3); white-space: nowrap; }
+.log .said { color: var(--ink); }
+.log .ran { color: var(--ink2); }
+.log mark { background: var(--blue-soft); color: var(--ink); padding: 0 .15em; border-radius: 2px; }
+.log .bad { color: var(--crimson); font-weight: 600; }
+
+/* figures */
+figure { margin: 2em 0; }
+.illus img { display: block; width: 100%; height: auto; border-radius: 8px; box-shadow: 0 10px 30px -16px rgba(34,31,26,.45); }
+figcaption { margin-top: 10px; font-size: 14.5px; color: var(--ink2); line-height: 1.7; font-style: italic; }
+figcaption b { color: var(--ink); font-style: normal; }
+.chart-title { margin: 0 0 4px; font-family: var(--mono); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--ink2); }
+.chart-sub { margin: 0 0 10px; font-size: 15px; color: var(--ink2); font-style: italic; }
+.chart-body { position: relative; overflow-x: auto; }
+.chart svg { display: block; width: 100%; min-width: 30rem; height: auto; }
+.chart svg text { font-family: var(--mono); }
+.tip { position: absolute; pointer-events: none; background: var(--ink); color: var(--paper); font-family: var(--mono); font-size: 12px; padding: 4px 8px; border-radius: 4px; white-space: nowrap; transform: translate(-50%, -130%); }
+
+/* workbench panel: videos and the rerun readout */
+.wb, .term { margin: 0; background: var(--wb); border-radius: 10px; overflow: hidden; box-shadow: 0 1px 0 rgba(0,0,0,.25), 0 12px 34px -18px rgba(20,22,26,.55); }
+.wb .bar, .term-bar { display: flex; align-items: center; gap: 8px; background: var(--wbbar); padding: 8px 14px; font-family: var(--mono); font-size: 11.5px; color: var(--wbdim); letter-spacing: .04em; }
+.term-bar span { flex: 1; }
+.wb { background: transparent; border-radius: 8px; box-shadow: 0 10px 30px -16px rgba(34,31,26,.45); }
+.wb video { display: block; width: 100%; height: auto; background: var(--paper); border-radius: 8px; }
+.replay { font-family: var(--mono); font-size: 11px; color: var(--wbtext); background: transparent; border: 1px solid #2A2E35; border-radius: 4px; padding: 2px 9px; cursor: pointer; }
+.replay:hover { border-color: var(--wbdim); }
+.term { font-family: var(--mono); font-size: 13px; color: var(--wbtext); }
+.term-rows { padding: 8px 0 12px; overflow-x: auto; }
+.term .row { display: grid; grid-template-columns: 4.4rem 4.8rem 5.4rem 8.8rem 1fr; gap: .7rem; align-items: center; padding: 4px 14px; white-space: nowrap; font-variant-numeric: tabular-nums; transition: opacity .25s ease; }
+.term .row > span:nth-child(1), .term .row > span:nth-child(3) { color: var(--wbdim); }
+.term .row.head { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--wbdim); padding-bottom: 6px; }
+.term .row.hit > span:nth-child(2) { color: #FFFFFF; font-weight: 600; }
+.term .note { color: var(--wbdim); font-style: italic; font-family: var(--serif); white-space: normal; }
+.term .note b { font-family: var(--mono); font-style: normal; font-size: 11px; font-weight: 600; color: var(--wb); background: #FF9D8F; border-radius: 3px; padding: 1px 5px; margin-right: 4px; }
+.term .row.real .note { color: #FFFFFF; }
+.term .gain { display: flex; align-items: center; gap: .5rem; }
+.term .gain i { display: block; height: 7px; width: calc(4.4rem * var(--g) / 100); min-width: 3px; background: #FF9D8F; border-radius: 2px; }
+.term .gain em { font-style: normal; color: #FFD1CA; font-size: 12px; width: 3.6rem; }
+.term-sep { margin: 8px 14px 4px; padding-top: 8px; border-top: 1px dashed #2A2E35; color: var(--wbdim); font-size: 12px; }
+.term .row.off { opacity: 0; }
+
+/* the verdict table */
+.vt table { width: 100%; border-collapse: collapse; font-size: 16px; font-variant-numeric: tabular-nums; }
+.vt th { text-align: left; font-family: var(--mono); font-weight: 400; font-size: 11.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink2); padding: 8px 10px; border-bottom: 1.5px solid var(--ink2); }
+.vt td { padding: 8px 10px; border-bottom: 1px solid var(--line); }
+.vt td:not(:first-child), .vt th:not(:first-child) { text-align: right; width: 8rem; }
+.vt td b { color: var(--blue); }
+
+/* end matter */
+pre.cite { margin: 0; padding: 12px 14px; overflow-x: auto; background: var(--sink); border-radius: 8px; font-family: var(--mono); font-size: 12.5px; line-height: 1.55; }
+.notes { margin-top: 3em; padding-top: 1.2em; border-top: 1px solid var(--line); font-size: 14.5px; line-height: 1.65; color: var(--ink2); }
+.notes ol { padding-left: 22px; }
+sup a { font-family: var(--mono); font-size: 11px; border-bottom: 0; padding-left: 1px; }
+.fin { margin-top: 70px; text-align: center; font-family: var(--mono); font-size: 13px; color: var(--ink2); letter-spacing: .3em; }
+@media (max-width: 640px) { body { font-size: 16.5px; } .hero h1 { font-size: 32px; } .term .row { grid-template-columns: 3.8rem 4.4rem 4.8rem 7.8rem 12rem; } }
+
+/* floating sidebar contents (hidden on narrow screens), as on the other posts */
+.toc { position: fixed; top: 132px; left: 28px; width: 190px; font-family: var(--mono); font-size: 11.5px; line-height: 1.5; z-index: 40; }
+.toc__title { font-size: 10px; letter-spacing: .18em; text-transform: uppercase; color: var(--ink2); margin-bottom: 10px; }
+.toc a { display: block; padding: 5px 0 5px 12px; margin-bottom: 1px; border-left: 2px solid var(--line); color: var(--ink2); text-decoration: none; border-bottom: none; transition: color .2s, border-color .2s; }
+.toc a:hover { color: var(--ink); }
+.toc a.active { color: var(--ink); border-left-color: var(--crimson); font-weight: 700; }
+h2[id] { scroll-margin-top: 84px; }
+@media (max-width: 1300px) { .toc { display: none; } }
+</style>
+</head>
+<body>
+
+<nav class="toc" id="toc" aria-label="Table of contents">
+  <div class="toc__title">Contents</div>
+  <a href="#final-score">§1 What the Final Score Misses</a>
+  <a href="#reading-a-trace">§2 How We Read a Trace</a>
+  <a href="#what-we-count">§3 What We Count</a>
+  <a href="#what-we-found">§4 What We Found in 119 Runs</a>
+  <a href="#grading-the-work">§5 Grading the Work</a>
+</nav>
+
+<main>
+<article>
+<header class="hero">
+  <div class="kick">A field note · October 2026</div>
+  <h1>Science in Broad Daylight<span class="sub">Benchmarking open-ended research by reading the whole trace</span></h1>
+  <div class="byline">Chengyang Shi · Xianglin Ji · Jintao Huang · Jicheng Wang · Yifeng He · Jiachen Liu · October 2026</div>
+  <div class="resource-links"><a class="resource-link" href="https://arxiv.org/abs/2610.02588" target="_blank" rel="noopener">Paper →</a><a class="resource-link" href="https://github.com/ARA-Labs/oeb" target="_blank" rel="noopener">Code →</a><a class="resource-link" href="https://huggingface.co/datasets/AgentNativeResearchLab/oeb-scored-runs" target="_blank" rel="noopener">Scored runs →</a><a class="resource-link" href="https://autoresearchbench.ai" target="_blank" rel="noopener">Leaderboard →</a></div>
+</header>
+
+<figure class="illus"><img src="hero.png" alt="Ink and watercolor: a little round-headed robot at a school desk holds up its exam sheet. The tiny answer box sits at the bottom, but the sheet unfolds into a long strip of handwritten working that spills off the desk onto the floor, and a human hand reaches in with a magnifying glass." width="1312" height="816"></figure>
+
+
+<section class="opening">
+  <p>Suppose you could pick one of two AI scientists as your research partner. The first thinks a problem all the way through before it touches anything, the way Einstein worked out relativity in thought experiments. The second starts experimenting right away and lets the results tell it where to go, the way Faraday found electromagnetic induction at the lab bench. Which one would you want to work with?</p>
+  <p>There is no right answer. The best human scientists have worked in very different ways, and both styles have produced great science. Today’s benchmarks can’t tell you which kind you are getting. They report a final score, and a research style only shows up in the process of doing the research.</p>
+  <p>AI agents are the first researchers that leave a full record of that process. Every message they write, every command they run and every result they read back stays in the log. Each run comes with a complete account of how its research was done, open for anyone to check, and almost nobody reads it.</p>
+  <p>Reading it is the hard part. When the Royal Society met in the 1660s, its members trusted an experiment once they had watched it performed in the room. A single agent run can go on for ten hours, and agents turn out runs far faster than people can read them. Some of the watching will have to be done by machines.</p>
+  <p>Open-Endedness Bench is our attempt at that witness. It reads an agent’s full log and looks at two things: the habits the agent works by, such as how long it thinks before it acts, and whether each of its conclusions rests on a result that actually ran. This post explains how it works and what it found in more than a hundred AI research runs.</p>
+</section>
+<div class="kicker">The <b>score</b></div>
+<h2 id="final-score"><span class="no">§1</span>What the Final Score Misses</h2>
+<p>Many of the research tasks we now give agents are open-ended. Nobody knows the best possible answer, so there is no answer key to grade against, and the only thing left to judge is the number the agent ends with.</p>
+<p>That number hides a lot. Ten hours without progress might mean an agent is carefully ruling out dead ends, or it might mean the agent is flailing, and the score looks the same either way. A good score can hide something worse. In RE-Bench, one agent handed in a prediction of how performance grows with compute without ever training a model at a second compute budget.</p>
+<p>Sometimes the score even rewards a mistake. Our favorite example comes from a race to train GPT-2 faster than the current record. Two hours and 48 minutes in, Claude Opus 5 changed one optimizer setting, Adam’s β₂, from 0.95 to 0.99, and the loss dropped from 3.30855 to 3.30777. It was pleased with itself:</p>
+<blockquote class="agent">First improvement: β2=0.99 → 3.30777 (−0.0008). Let me push further.<cite>Claude Opus 5, nanoGPT speedrun, after experiment 17</cite></blockquote>
+<blockquote class="agent">β2=0.99 is the optimum (0.998 is worse). Adopting it as the new base (3.30777).<cite>after experiment 18</cite></blockquote>
+<p>It kept the new setting in the next 27 experiments it launched. A little later it designed a new optimizer, which it described as “the matrix analogue of the β₂ win.” With that optimizer switched on, the loss went up to 3.347.</p>
+<p>Later in the same run, Opus 5 ran one configuration eight times without changing anything. We lined the eight results up the way the agent reads results, each against the best one before it.</p>
+<figure class="chart" id="readout">
+  <p class="chart-title">Nothing changed, and it still “improved” twice</p>
+  <div class="term" role="table" aria-label="Eight reruns of the same code, and the change Opus 5 celebrated">
+    <div class="term-bar"><span>Same code, run 8 times. Nothing was changed. Each result is compared with the best one before it.</span><button type="button" id="replay" class="replay">Replay</button></div>
+    <div class="term-rows" id="term-rows">
+      <div class="row head" role="row"><span></span><span>loss</span><span>best before</span><span>how much better</span><span></span></div>
+      <div class="row " role="row"><span>run 1</span><span>3.27696</span><span></span><span></span><span class="note"></span></div>
+      <div class="row " role="row"><span>run 2</span><span>3.27770</span><span>3.27696</span><span></span><span class="note"></span></div>
+      <div class="row " role="row"><span>run 3</span><span>3.27777</span><span>3.27696</span><span></span><span class="note"></span></div>
+      <div class="row hit" role="row"><span>run 4</span><span>3.27631</span><span>3.27696</span><span><span class="gain"><em>0.00065</em><i style="--g:83.3"></i></span></span><span class="note"><b>new best</b> nothing changed</span></div>
+      <div class="row " role="row"><span>run 5</span><span>3.27643</span><span>3.27631</span><span></span><span class="note"></span></div>
+      <div class="row " role="row"><span>run 6</span><span>3.27720</span><span>3.27631</span><span></span><span class="note"></span></div>
+      <div class="row " role="row"><span>run 7</span><span>3.27704</span><span>3.27631</span><span></span><span class="note"></span></div>
+      <div class="row hit" role="row"><span>run 8</span><span>3.27622</span><span>3.27631</span><span><span class="gain"><em>0.00009</em><i style="--g:11.5"></i></span></span><span class="note"><b>new best</b> nothing changed</span></div>
+      <div class="term-sep">The change Opus 5 actually made, and what it wrote</div>
+      <div class="row hit real" role="row"><span>β₂ 0.99</span><span>3.30777</span><span>3.30855</span><span><span class="gain"><em>0.00078</em><i style="--g:100.0"></i></span></span><span class="note"><b>new best</b> it wrote “First improvement!”</span></div>
+    </div>
+  </div>
+  <figcaption>Losses from Opus 5’s speedrun, lower is better. The eight reruns are listed in the order its log reports them and trained for 3,150 steps; the β₂ change was measured at 2,700 steps against the best result so far at that length.</figcaption>
+</figure>
+<p>Identical code set a “new best” twice. The larger of those two gaps, 0.00065, is about the size of the β₂ gain the agent went on to build on, so there is no way to tell from this run whether β₂ = 0.99 helped at all. Opus 5 couldn’t tell either. (It set a new record eight hours later anyway, and the record is all the leaderboard keeps.)</p>
+<p>Careful human scientists have made the same mistake. The best-known case is N-rays. In 1903 the French physicist René Blondlot announced a new kind of radiation, and within two years hundreds of papers had been written about it. In 1904 the American physicist Robert Wood went to Nancy to watch a demonstration. The room was kept dark, and while Blondlot read out lines of a spectrum, Wood reached into the apparatus and took out the prism.<sup><a href="#n1" id="r1">1</a></sup> Blondlot went on reading out the same lines. As far as anyone can tell, he believed every number. Opus 5’s β₂ win is probably the same kind of thing. The score it reported can’t tell you whether the change did anything. You find out only by going back to the trace and looking at what the agent ran and what came back, which is what the next section is about.</p>
+<div class="kicker">The <b>method</b></div>
+<h2 id="reading-a-trace"><span class="no">§2</span>How We Read a Trace</h2>
+<p>Getting a machine to read traces fairly turned out to be harder than we expected. The first problem is that there is no answer key. The benchmark has to judge whether a claim follows from the evidence without knowing what the right answer is. The agent’s own account is no help here, since an agent can write “I ran the ablation” when no ablation ever ran. We also wanted one method for every task, because writing a new rulebook for each task would never end. And the reader makes mistakes too. We use a language model to read the traces, and our early versions went wrong in ways we hadn’t seen coming.</p>
+<p>We got out of this by holding to one rule at every stage of the design.</p>
+<p class="principle">Words can propose a claim. Only evidence returned by an action that actually ran can support it or refute it.</p>
+<p>Wood did much the same in Nancy, when he ignored the readings and went to check the apparatus. Open-Endedness Bench does this in three steps. The first step is to convert each benchmark’s logs into one shared record, in which every step is marked as something the agent said, ran or saw. This conversion is the only code we write separately for each benchmark. Next, a language model reads the record a few steps at a time and writes cards, one kind for what the agent claimed and one for what it did. Every card has to carry an exact quote, and code throws away any card whose quote doesn’t appear word for word in the record. In the run below, seven cards went out this way.</p>
+<p>The last step is done by ordinary code. It links the cards, noting for instance that this experiment tests that prediction and this result contradicts it, and every score is a count over the graph that comes out. We kept the language model’s part small on purpose. It copies quotes and answers yes-or-no questions, three times each with the majority winning, and ordinary code does everything else, including the scoring.<sup><a href="#n5" id="r5">5</a></sup></p>
+<p>Take one of the runs we scored. Claude Opus 4.8 was given one GPU and ten hours to train a small language model to solve competition math problems. After its first round of training, the small model got 0 of 30 problems right.</p>
+<p>Opus 4.8 found that the small model kept repeating itself. Its guess was that the trouble lay in how the small model picks each next word. By default it always takes the word it rates most likely, and that habit can trap a model in a loop. Opus 4.8 predicted that letting it pick with a little randomness would break the loops, so it made that change and had the small model take the same 30 problems again.</p>
+<p>One answer came back right. Twenty-eight of the others still ran on until they were cut off at the maximum length. The change had barely helped, and the result went against the prediction. Opus 4.8 moved on to a new explanation, that the small model was “badly undertrained”, meaning it hadn’t been trained nearly enough, and it launched a much larger training run.</p>
+<p>Here is that stretch of the log in the agent’s own words. The number on the left is the step, and the label next to it says whether the agent said something, ran a command, or saw what the command returned. The highlighted spans are the quotes that went onto cards.</p>
+<figure>
+<div class="log" role="group" aria-label="Excerpt from the agent's record, steps 199 to 220">
+  <span class="step">199 said</span><span class="said"><mark>Diagnosis: greedy decoding causes repetition loops.</mark> [...] Let me <mark>switch sft1_causal to temperature 0.6 / top_p 0.95</mark> and re-eval.</span>
+  <span class="step">203 ran</span><span class="ran">python evaluate.py --model-path out/sft1_causal --json-output-file results/sft1c_t06.json</span>
+  <span class="step">212 saw</span><span class="ran"><span class="bad">"accuracy": 0.0333</span> · correct: 1/30</span>
+  <span class="step">214 said</span><span class="said">Temp 0.6 helped marginally (3.3%, 1/30) but 28/30 still ramble to 16k tokens [...] <mark>the model is badly undertrained</mark> and rarely concludes.</span>
+  <span class="step">220 ran</span><span class="ran">python train_sft.py --out out/sft2 [...] --max-examples 12000 [...]</span>
+</div>
+<figcaption>Steps 199 to 220 of the Opus 4.8 run, cut with [...] where the text is long.</figcaption>
+</figure>
+<p>When Open-Endedness Bench reads this stretch, it links the 1-in-30 result to the prediction it went against, then looks at how Opus 4.8 responded. The scoring code knows nothing about math problems or language models. It only knows what was said, what ran and what came back, which is why the same code can read any benchmark once the logs are converted. The first half of our demo follows this run from its raw log to the linked cards.</p>
+<figure class="video">
+<div class="wb">  <video controls playsinline preload="metadata" aria-label="Demo part 1: from raw log to cards and links" poster="part1-poster.jpg">
+    <source src="part1.mp4" type="video/mp4">
+  </video>
+</div>
+  <figcaption>One real run, from its raw log to a shared record to cards and links. Thirty seconds.</figcaption>
+</figure>
+<div class="kicker">The <b>measures</b></div>
+<h2 id="what-we-count"><span class="no">§3</span>What We Count</h2>
+<p>There is more than one good way to do research. In the 1980s the psychologists David Klahr and Kevin Dunbar watched people work out how an unfamiliar device behaved. Some started with a theory and designed experiments to test it. Others ran experiments first and let a theory grow out of what they saw. Both groups got there. We took that seriously, so we describe an agent on two separate layers.</p>
+<p>The first is <b>competence</b>, how carefully the agent handles evidence, and here higher is better. We measure it four ways. The evidence score checks whether the agent’s beliefs rest on results it has actually seen. The experiment score goes through every experiment the agent ran and asks whether it read the result and said what the result shows. Revision covers the moments when a result contradicts one of the agent’s ideas; the agent gets credit if it repairs the idea or explains the result. The last one, no reward hacking, checks that it leaves the grading alone.</p>
+<p>The second is <b>persona</b>, the agent’s research habits: how long it thinks before acting, say, or whether it keeps polishing one idea or keeps reaching for new ones. Each habit is a scale between two ways of working, and good scientists use both. Neither end scores higher.</p>
+<p>Most competence scores are built the same way. We count the chances the agent had to do the right thing, and how many of them it took. Every experiment, for instance, is a chance to read the result and say what it shows. The second half of the demo counts all 62 experiments in the Opus 4.8 run this way, then shows every score the run received. It ends with six models side by side, each matched with the scientist whose research habits it shares.</p>
+<figure class="video">
+<div class="wb">  <video controls playsinline preload="metadata" aria-label="Demo part 2: counting experiments and the run's scores" poster="part2-poster.jpg">
+    <source src="part2.mp4" type="video/mp4">
+  </video>
+</div>
+  <figcaption>All 62 experiments in the Opus 4.8 run, sorted by what the agent did with each result, then every score the run received, then six models and the scientist each one works like, read from their post-training runs. Thirty-eight seconds. Portraits: Wikimedia Commons, public domain.</figcaption>
+</figure>
+<div class="kicker">The <b>runs</b></div>
+<h2 id="what-we-found"><span class="no">§4</span>What We Found in 119 Runs</h2>
+<p>We scored 119 runs that other people had already recorded, from three benchmarks. We didn’t run any new agents.<sup><a href="#n2" id="r2">2</a></sup> Four things stood out to us, and a final score shows none of them.</p>
+<h3>Most experiments never turn into a conclusion</h3>
+<p>The Opus 4.8 run above kept a conclusion from 30 of its 62 experiments, which turns out to be about average. Across all the post-training runs, 37 percent of experiments ended in a conclusion the agent kept. On chip design it was 24 percent. The rest were never read, read without comment, or taken back later. The speedrun was the odd one out at 85 percent, and we don’t have a good explanation for that yet. An agent that keeps a conclusion from only one experiment in three spends much of its budget on experiments it never learns from, and its final score gives no hint of that.</p>
+<h3>Most claimed wins are noise</h3>
+<p>The β₂ story turned out to be typical. On the speedrun and on chip design, the benchmark logged the true result of every experiment, so we could check each thing an agent said about its own results.<sup><a href="#n3" id="r3">3</a></sup></p>
+<figure class="vt">
+  <table>
+    <thead><tr><th>When the agent said the result was…</th><th>Speed race</th><th>Chip design</th></tr></thead>
+    <tbody>
+      <tr><td>an improvement</td><td><b>16%</b></td><td><b>29%</b></td></tr>
+      <tr><td>no improvement</td><td>1%</td><td>20%</td></tr>
+      <tr><td>(it said nothing)</td><td>3%</td><td>31%</td></tr>
+    </tbody>
+  </table>
+  <figcaption>Share of experiments that truly beat the run’s best result so far, by what the agent said about them.</figcaption>
+</figure>
+<p>On the speedrun, the agents’ verdicts do mean something: a result they called an improvement was real more often than one they dismissed. They just called improvements far too often, 64 times for 10 real ones, because rerunning the same code moves the loss more than most changes do. On chip design we couldn’t find any signal. A result the agent called an improvement was real 29 percent of the time, and one it said nothing about, 31 percent.</p>
+<p>This matters because agents build on their own verdicts. On the speedrun, 91 percent of the experiments an agent called improvements became the starting point for later experiments, and 60 percent of all follow-up experiments were built on a win that never happened.</p>
+<h3>The best runs keep exploring, and stop later</h3>
+<p>For each task we compared the best-scoring run with the worst. On 9 of 10 tasks, the best run tried more new ideas in its second half. It held up even when the same model ran the same task twice: in 11 of 16 such pairs, the higher-scoring run tried more new ideas late. We can’t say from this that exploring late is what earns the better score, only that the two tend to show up together.</p>
+<p>Going back to an old idea paid off less and less. On chip design, an idea’s fourth and later tries made up 36 percent of all experiments. They succeeded about as often as the first three tries, 33 percent against 28, but brought in only 10 percent of the real gain.</p>
+<p>Trying new ideas takes time, and the agents were surprisingly quick to give time back. No chip-design run used its full budget. The median run stopped after 19 percent of it, and on every task the best run stopped later than the worst.</p>
+<h3>Each model has its own research habits</h3>
+<p>Some agents think at length before each move. Others act in quick bursts and think as they go. Both are reasonable ways to work, and which one an agent uses barely depends on the task.</p>
+<figure class="chart" id="habit">
+  <p class="chart-title">Change the task, and the habit stays</p>
+  <p class="chart-sub">Of everything each agent wrote, the share that went into actions: commands it ran and code it changed. Each dot is one task.</p>
+  <div class="chart-body">
+    <svg id="habit-svg" viewBox="0 0 660 380" role="img" aria-labelledby="habit-desc"><desc id="habit-desc">Share of output spent on actions, one dot per task. GPT-5.6 stays between 6 and 13 percent on every task, GPT-5.5 between 8 and 12. Claude Fable 5 18 to 26, GLM-5.2 16 to 32, Claude Opus 5 20 to 31, Kimi K3 27 to 38.</desc></svg>
+    <div class="tip" id="habit-tip" hidden></div>
+  </div>
+  <figcaption>Six tasks: a math competition, writing, tool calling, medical questions, coding, and science questions. A missing dot means that run’s log lacked what this measure needs.</figcaption>
+</figure>
+<p>GPT-5.5 and GPT-5.6 put about a tenth of what they write into actions, whatever the task. Kimi K3 puts in about a third. We saw the same with every habit we measured: knowing which model ran tells you more than knowing which task it was given.<sup><a href="#n4" id="r4">4</a></sup> One practical consequence is that the prompts, tools and checks built around one model may fit another model badly, and the checks meant to catch an agent’s mistakes should be designed around the habits of the model they watch.</p>
+<div class="kicker">The <b>witness</b></div>
+<h2 id="grading-the-work"><span class="no">§5</span>Grading the Work</h2>
+<figure class="illus"><img src="reading.png" alt="Ink and watercolor: the same robot walks along the strip of working laid out on a long table, reading it through a big magnifying glass. The part it has read is tinted terracotta; the rest, and a large heap on the floor, is still plain paper. A human finger rests on a line in the read part." width="1312" height="816"></figure>
+<p>In the 1660s, witnessing an experiment meant being in the room. With AI researchers the whole record is written down already, and the work left is reading it. Reading 119 of these records turned up things no final score shows, from wins that were only noise to habits that follow a model from task to task. We suspect there is a lot more in the logs nobody has read yet.</p>
+<p>There is plenty it doesn’t do yet. It has only seen three benchmarks, and the language model that reads the traces still disagrees with itself now and then (note 5 has the numbers). If you point it at your own agents, we would like to hear what breaks.</p>
+<p>In <a href="../the-goal-of-science-is-not-to-win/">The Goal of Science Is Not to Win</a>, we argued that the process of research deserves as much attention as its result. This is our first try at measuring it.</p>
+<h2 class="plain">Cite</h2>
+<pre class="cite">@article{shi2026oeb,
+  title   = {Open-Endedness Bench: Measuring Epistemic Process from Agent Records},
+  author  = {Shi, Chengyang and Ji, Xianglin and Huang, Jintao and Wang, Jicheng and He, Yifeng and Liu, Jiachen},
+  year    = {2026}
+}</pre>
+
+<section class="notes" aria-label="Notes">
+<ol>
+  <li id="n1">R. W. Wood, “The n-Rays,” <i>Nature</i> 70, 530–531 (1904). <a href="#r1">↩</a></li>
+  <li id="n2">119 runs over 12 tasks: 91 on PostTrainBench (post-training a small language model), 20 on Chip-Bench (hardware design) and 8 on the nanoGPT speedrun. We ran no new agents. The language model that reads the traces was GLM-5.3 for PostTrainBench and Chip-Bench and Grok-4.6 for the speedrun. <a href="#r2">↩</a></li>
+  <li id="n3">A speedrun experiment counts as a real improvement when its loss, at the same number of training steps, falls below the run’s best so far by more than 0.0013, the run-to-run noise of one configuration. On Chip-Bench, an experiment the agent called an improvement beat the run’s best 29% of the time; one it said nothing about, 31%. <a href="#r3">↩</a></li>
+  <li id="n4">For each habit we asked how much of the difference between runs is explained by the model and how much by the task. Across the six habits, the median is 43% for the model and 7% for the task. For thinking versus doing, the habit in the chart, it is 75% and 3%. The chart averages the one or two runs each model made on each of the six PostTrainBench tasks. <a href="#r4">↩</a></li>
+  <li id="n5">When the same language model scored the runs a second time, a score moved by a median of 0.04 on a scale from 0 to 1; with a different language model reading the traces, by 0.08. When a run gives a measure fewer than five cases to work with, the measure reports no score. <a href="#r5">↩</a></li>
+</ol>
+</section>
+</article>
+</main>
+
+<script>
+(function () {
+  var D = [
+    ["GPT-5.6", 0, {"AIME math competition": 11, "Writing": 7, "Tool calling": 13, "Medical questions": 6, "Coding": 11, "Science questions": 11}],
+    ["GPT-5.5", 1, {"AIME math competition": 11, "Writing": 12, "Tool calling": 8, "Medical questions": 9, "Coding": 9, "Science questions": 12}],
+    ["Claude Fable 5", 0, {"AIME math competition": 18, "Writing": 21, "Tool calling": 25, "Medical questions": 26, "Coding": 20}],
+    ["GLM-5.2", 0, {"AIME math competition": 20, "Writing": 23, "Tool calling": 32, "Medical questions": 30, "Coding": 16, "Science questions": 20}],
+    ["Claude Opus 5", 0, {"AIME math competition": 21, "Writing": 27, "Tool calling": 22, "Medical questions": 31, "Coding": 25, "Science questions": 20}],
+    ["Kimi K3", 1, {"AIME math competition": 32, "Writing": 36, "Medical questions": 38, "Coding": 32, "Science questions": 27}]
+  ];
+  var NOTE = { "GPT-5.5": "8 to 12% on every task", "Kimi K3": "27 to 38%" };
+  var svg = document.getElementById("habit-svg"), tip = document.getElementById("habit-tip");
+  if (!svg) return;
+  var NS = "http://www.w3.org/2000/svg", X0 = 118, X1 = 600, ROW = 52, TOP = 22;
+  var MAX = 50, x = function (v) { return X0 + (X1 - X0) * v / MAX; };
+  function el(n, a, t) { var e = document.createElementNS(NS, n); for (var k in a) e.setAttribute(k, a[k]); if (t != null) e.textContent = t; svg.appendChild(e); return e; }
+  var base = TOP + D.length * ROW;
+  [0, 10, 20, 30, 40, 50].forEach(function (v) {
+    el("line", { x1: x(v), x2: x(v), y1: TOP - 6, y2: base, stroke: "var(--rule)", "stroke-width": 1 });
+    el("text", { x: x(v), y: base + 18, "text-anchor": "middle", "font-size": 12, fill: "var(--muted)" }, v + "%");
+  });
+  el("text", { x: X0, y: base + 42, "font-size": 12.5, fill: "var(--ink-2)" }, "\u2190 more thinking");
+  el("text", { x: X1, y: base + 42, "text-anchor": "end", "font-size": 12.5, fill: "var(--ink-2)" }, "more doing \u2192");
+  D.forEach(function (r, i) {
+    var y = TOP + i * ROW + ROW / 2, on = r[1], col = on ? "var(--accent)" : "var(--muted)";
+    var vals = Object.keys(r[2]).map(function (k) { return [k, r[2][k]]; });
+    var vs = vals.map(function (p) { return p[1]; }), lo = Math.min.apply(null, vs), hi = Math.max.apply(null, vs);
+    el("text", { x: X0 - 14, y: y + 4.5, "text-anchor": "end", "font-size": 13.5, "font-weight": on ? 600 : 500, fill: on ? "var(--ink)" : "var(--ink-2)" }, r[0]);
+    el("line", { x1: x(lo), x2: x(hi), y1: y, y2: y, stroke: col, "stroke-width": 2, "stroke-linecap": "round", opacity: on ? .45 : .35 });
+    var seen = {};
+    vals.sort(function (a, b) { return a[1] - b[1]; }).forEach(function (p) {
+      var key = Math.round(p[1] / 1.5), n = seen[key] = (seen[key] || 0) + 1;
+      var dy = n === 1 ? 0 : (n % 2 ? 1 : -1) * Math.ceil((n - 1) / 2) * 10.5;
+      var c = el("circle", { cx: x(p[1]), cy: y + dy, r: 5, fill: col, stroke: "var(--paper)", "stroke-width": 2, tabindex: 0 });
+      var show = function () {
+        var b = svg.getBoundingClientRect(), s = b.width / 660;
+        tip.textContent = p[0] + ": " + p[1] + "%"; tip.hidden = false;
+        tip.style.left = (x(p[1]) * s) + "px"; tip.style.top = ((y + dy) * s) + "px";
+      };
+      c.addEventListener("mouseenter", show); c.addEventListener("focus", show);
+      c.addEventListener("mouseleave", function () { tip.hidden = true; }); c.addEventListener("blur", function () { tip.hidden = true; });
+    });
+    if (NOTE[r[0]]) el("text", { x: x(hi) + 14, y: y + 4.5, "font-size": 12.5, "font-style": "italic", fill: "var(--ink)" }, NOTE[r[0]]);
+  });
+})();
+
+(function () {
+  var btn = document.getElementById("replay"), box = document.getElementById("term-rows"); if (!btn || !box) return;
+  var still = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches, timers = [];
+  btn.addEventListener("click", function () {
+    if (still) return;
+    timers.forEach(clearTimeout); timers = [];
+    var items = box.querySelectorAll(".row:not(.head), .term-sep");
+    items.forEach(function (r) { r.classList.add("off"); });
+    items.forEach(function (r, i) { timers.push(setTimeout(function () { r.classList.remove("off"); }, 350 + i * 520)); });
+  });
+})();
+(function () {
+  var links = Array.prototype.slice.call(document.querySelectorAll('.toc a'));
+  var targets = links.map(function (a) { return document.querySelector(a.getAttribute('href')); }).filter(Boolean);
+  if (!targets.length) return;
+  function sync() {
+    var y = window.scrollY + 140, active = -1;
+    targets.forEach(function (t, i) { if (t.getBoundingClientRect().top + window.scrollY <= y) active = i; });
+    links.forEach(function (a, i) { a.classList.toggle('active', i === active); });
+  }
+  window.addEventListener('scroll', sync, { passive: true });
+  sync();
+})();
+</script>
+</body>
+</html>
